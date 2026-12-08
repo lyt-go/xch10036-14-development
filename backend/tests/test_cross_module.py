@@ -319,16 +319,16 @@ class TestStoreOperations:
     """测试 Store 的基础 CRUD 和跨模块数据操作。"""
 
     def test_module_names(self):
-        """应该有 20 个模块。"""
+        """应该有 22 个模块。"""
         names = store.module_names()
-        assert len(names) == 20, f"预期 20 个模块, got {len(names)}"
+        assert len(names) == 22, f"预期 22 个模块, got {len(names)}"
 
     def test_overview(self):
         """运营概览应有正确的统计。"""
         overview = store.overview()
         assert "cards" in overview
         assert "modules" in overview
-        assert len(overview["modules"]) == 20
+        assert len(overview["modules"]) == 22
 
     def test_cross_ref_creation_and_query(self):
         """跨模块引用添加和查询。"""

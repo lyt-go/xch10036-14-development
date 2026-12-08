@@ -40,16 +40,23 @@ class Store:
 
     @contextmanager
     def edit(self, module):
+        with self.edit_many(module):
+            yield
+
+    @contextmanager
+    def edit_many(self, *modules):
+        """一次事务编辑多个模块：归并落入待办等跨模块写入保持原子性。"""
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            records = self.read(db, module)
-            token = self.active.set((db, module, records))
+            records_map = {name: self.read(db, name) for name in modules}
+            token = self.active.set((db, records_map))
             try:
-                yield
-                db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
-                )
+                yield records_map
+                for name, records in records_map.items():
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records, ensure_ascii=False), name),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -66,8 +73,10 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, records_map = active
+            if module in records_map:
+                return records_map[module]
+            return self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)
 
@@ -170,6 +179,8 @@ class Store:
             "crack_monitor": "记录编号",
             "ai_model_config": "模型名称",
             "report_generate": "报告编号",
+            "merge_apply": "申请编号",
+            "disposal_list": "清单编号",
         }
         field = title_fields.get(module)
         if field:
@@ -184,7 +195,7 @@ class Store:
             "corrosion_monitor", "cable_force", "temperature_monitor",
             "tendon_monitor", "damage_predict", "bearing_monitor",
             "wind_monitor", "expansion_joint", "crack_monitor",
-            "report_generate",
+            "report_generate", "merge_apply", "disposal_list",
         ]
         # 模块匹配桥梁名称的字段
         match_fields = {

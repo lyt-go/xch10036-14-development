@@ -70,6 +70,34 @@ npm run dev
 | 裂缝监测 | `crack_monitor` | 裂缝记录 | 记录编号、对应桥梁、裂缝位置 |
 | AI模型配置 | `ai_model_config` | 模型配置 | 模型编号、模型名称、预测目标 |
 | 报告生成 | `report_generate` | 评估报告 | 报告编号、对应桥梁、报告类型 |
+| 工点归并申请 | `merge_apply` | 归并申请 | 申请编号、对应桥梁、归并工点、目标方案 |
+| 处置清单 | `disposal_list` | 处置清单 | 清单编号、对应申请、构件编号、承办人 |
+
+## 工点归并与处置清单
+
+腐蚀监测把多条维修工点（需维修的腐蚀记录）交给维修方案共同办理的链路：
+
+1. 在 `merge_apply` 登记归并申请（`归并工点` 填腐蚀记录编号，逗号分隔；`目标方案` 填方案编号）。
+2. `提交归并`：工点与申请建立关联，申请与目标方案建立关联。
+3. `落入待办`：归并结果落到维修待办，按构件生成可核销的处置清单
+   （同方位段的补报工点自动识别为重叠段）。生成幂等，中断重试不会新增第二份可执行安排。
+4. 处置清单的签收、用料、核销、复核带承办人参数，走专属接口：
+
+| 接口 | 说明 |
+| --- | --- |
+| `POST /api/merge/disposal_list/{id}/dispatch` | 调度员确认获准承办人（如 `甲,乙`） |
+| `POST /api/merge/disposal_list/{id}/claim` | 承办人签领本桥实际选中的范围；重叠段不能同时发给双方 |
+| `POST /api/merge/disposal_list/{id}/requisition` | 材料领用；用料事实只追加、不改写 |
+| `POST /api/merge/disposal_list/{id}/expire` | 授权截止（不能再签收/开工/登记新用料） |
+| `POST /api/merge/disposal_list/{id}/writeoff` | 用料核销；授权已截止仍允许完成已承诺的核销 |
+| `POST /api/merge/disposal_list/{id}/start` | 独立开工 |
+| `POST /api/merge/disposal_list/{id}/review` | 独立复核（各构件互不影响） |
+| `POST /api/merge/disposal_list/{id}/evidence` | 补录跨段完工证据 |
+| `GET /api/merge/apply/{id}/trace` | 追溯：用料由谁办完、可否直接从新单确认施工、桥缺件 |
+| `POST /api/merge/repair_plan/{id}/submit_execution` | 维修端提交有权执行的一组工点，核对谁还要补录跨段完工证据 |
+
+规则要点：承办人只领取本桥实际选中的范围；另一构件已签收的安排不计入本桥缺件；
+已核销旧工点的用料事实不可擦除、仍可追查。
 
 ## 约定
 

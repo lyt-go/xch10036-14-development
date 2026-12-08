@@ -127,6 +127,8 @@ def _summarize(module: str, row: dict[str, Any]) -> dict[str, Any]:
         "crack_monitor": ["id", "记录编号", "对应桥梁", "裂缝位置", "裂缝宽度", "status"],
         "ai_model_config": ["id", "模型编号", "模型名称", "预测目标", "status"],
         "report_generate": ["id", "报告编号", "对应桥梁", "报告类型", "评估等级", "status"],
+        "merge_apply": ["id", "申请编号", "对应桥梁", "归并工点", "目标方案", "status"],
+        "disposal_list": ["id", "清单编号", "对应申请", "构件编号", "承办人", "授权状态", "status"],
     }
     fields = key_fields.get(module, ["id", "status"])
     return {k: row.get(k) for k in fields if k in row}
